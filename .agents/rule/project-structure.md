@@ -46,7 +46,7 @@ agent-Joshu/
 - Skill 的附属脚本放该 Skill 自己的 `scripts/`（先例：`summarizer`）。
 - OMP 扩展只放 `.omp/extensions/memtrace/`，主包与项目侧共用同一源文件，由 bootstrap 复制分发，不维护第二份。
 - 项目侧上下文骨架改 `template/agent-joshu/`；ADR 术语表单源于 `.agents/adr/glossary.md`，由 bootstrap 映射分发，模板不留副本；并入项目根 `AGENTS.md` 的区块源是 `template/agents-rules.md`；`.gitignore` 追加项在 `template/gitignore.additions`。
-- 工作规则改 `.agents/rule/`，长期决定走 `.agents/adr/`，问题报告写 `reports/`。
+- 工作规则改 `.agents/rule/`，长期决定走 `.agents/adr/`（本地，不入 git），问题报告写 `reports/`（本地，不入 git）。
 
 ## 依赖边界
 
@@ -64,7 +64,7 @@ agent-Joshu/
 
 ## 文档与记录
 
-- 长期决定写 `.agents/adr/`，生命周期见其 README。
+- 长期决定写 `.agents/adr/`（本地，不入 git），生命周期见其 README。
 - 工作规则写 `.agents/rule/`。
 - 问题报告写 `reports/YYYY-MM-DD-NN-theme.md`，事实-only。
 - 安装与更新指南写 `template/README.md`。

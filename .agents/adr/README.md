@@ -25,6 +25,7 @@ ADR 根目录为 `.agents/adr`：
 - 文件名日期为首次提案日期，移动不改。英文短 slug；完整文件名（含日期与扩展名）不超过 60 字符。
 - 项目侧同构版本：[template/agent-joshu/adr/README.md](../../template/agent-joshu/adr/README.md)（bootstrap 分发源，项目内路径为 `agent-joshu/adr/`）；修订生命周期规则时同步评估两侧。
 - 四个生命周期目录始终保留在 git 中（含 `.gitkeep`）。
+- 主包只跟踪本 README、术语表与生命周期目录占位；提案与决定正文按本地策略不入 git。项目侧 `agent-joshu/adr/` 仍随项目 git 管理。
 
 动作用短语：「创建决定」「更新决定」「反向决定」。反向决定新建完整的决定并在头部加 `反向决定：<旧决定文件>`；旧决定头部加 `被反向决定：<新决定文件>` 后移入 `archived/`。
 
