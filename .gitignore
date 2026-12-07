@@ -8,12 +8,19 @@ __pycache__/
 *.new
 .backup-*
 
-# 评审过程记录（决策已入 .agents/adr，过程材料留本地）
+# 评审过程记录（决策与过程材料均本地保留）
 /grill*.md
 
-# 任务过程（memtrace 数据本地化；决策进 .agents/adr）
+# 任务过程（memtrace 数据本地化）
 /.memtrace/
 /.memtrace-archive/
+
+# 主包开发记录与决策（正文本地保留；术语表与目录占位随仓库保留）
+/.agents/adr/*/*.md
+
+# 问题报告（正文本地保留；目录说明保留）
+/reports/**/*.md
+!/reports/README.md
 
 # 工具链缓存
 /.pytest_cache/
