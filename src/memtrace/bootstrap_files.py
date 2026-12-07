@@ -9,22 +9,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from memtrace import store
+from memtrace import targets as targets_mod
 
 MANIFEST_NAME = "bootstrap-manifest.json"
 MANIFEST_SCHEMA_VERSION = 1
 HASH_LENGTH = 16
-AGENTS_MARKER_PREFIX = "<!-- agent-joshu:agents-rules v"
-AGENTS_MARKER_END = "<!-- /agent-joshu:agents-rules -->"
 GITIGNORE_MARKER = "# 追加到项目 .gitignore 的内容"
 ADR_LIFECYCLES = {"proposal", "decision", "rejected", "archived"}
 
 
 @dataclass(frozen=True)
 class SourceFile:
-    """bootstrap 待同步的单个源文件：组件、来源、目标相对路径与内容摘要。"""
+    """bootstrap 待同步的单个源文件：组件、来源、base、相对路径与摘要。"""
 
     component: str
     source: Path
+    base: Path
     relative: str
     digest: str
 
@@ -41,60 +41,107 @@ def read_version(root: Path) -> str:
     return version
 
 
-def collect_sources(root: Path, selected_skills: list[str]) -> list[SourceFile]:
-    """收集主包待同步文件（模板、memtrace、扩展与选中 Skill）。
+def collect_sources(
+    root: Path,
+    selected_skills: list[str],
+    target_specs: list[targets_mod.TargetSpec],
+) -> list[SourceFile]:
+    """按目标收集待同步文件。
 
-    ADR 术语表以主包 .agents/adr/glossary.md 为单源，映射为项目的
-    agent-joshu/adr/glossary.md 分发；模板目录不保留副本。
+    项目级共享模板、memtrace 与术语表只收一次；OMP 扩展只给 OMP 项目级。
+    系统级只收 Skills，不写模板、CLI、扩展、规则或术语表。
     """
-    groups: list[tuple[str, Path, Path]] = [
-        ("模板", root / "template" / "agent-joshu", Path("agent-joshu")),
-        ("memtrace", root / "src" / "memtrace", Path("agent-joshu") / "memtrace"),
-        (
-            "OMP 扩展",
-            root / ".omp" / "extensions" / "memtrace",
-            Path(".omp") / "extensions" / "memtrace",
-        ),
-    ]
-    groups.extend(
-        ("Skills", root / ".omp" / "skills" / name, Path(".omp") / "skills" / name) for name in selected_skills
-    )
-
     files: list[SourceFile] = []
-    for component, source_root, destination_root in groups:
-        if not source_root.is_dir():
-            raise store.MemtraceError(f"主包源目录缺失：{destination_root.as_posix()}")
-        for source in sorted(source_root.rglob("*")):
-            relative_source = source.relative_to(source_root)
-            if not source.is_file() or _ignored_source(relative_source):
-                continue
-            destination = destination_root / relative_source
-            if component == "模板" and _project_owned_template_path(destination):
-                continue
-            digest = file_digest(source)
-            if digest is None:
-                continue
-            files.append(
-                SourceFile(
-                    component=component,
-                    source=source,
-                    relative=destination.as_posix(),
-                    digest=digest,
-                )
-            )
-    glossary = root / ".agents" / "adr" / "glossary.md"
-    glossary_digest = file_digest(glossary)
-    if glossary_digest is None:
-        raise store.MemtraceError("主包 .agents/adr/glossary.md 缺失或不可读（术语表分发源）")
-    files.append(
-        SourceFile(
-            component="模板",
-            source=glossary,
-            relative="agent-joshu/adr/glossary.md",
-            digest=glossary_digest,
+    shared = [spec for spec in target_specs if spec.install_shared]
+    if shared:
+        base = shared[0].base
+        _append_tree(
+            files,
+            "模板",
+            root / "template" / "agent-joshu",
+            base,
+            Path("agent-joshu"),
+            skip_project_owned=True,
         )
-    )
-    return sorted(files, key=lambda item: item.relative)
+        _append_tree(
+            files,
+            "memtrace",
+            root / "src" / "memtrace",
+            base,
+            Path("agent-joshu") / "memtrace",
+        )
+        if any(spec.install_extension for spec in shared):
+            _append_tree(
+                files,
+                "OMP 扩展",
+                root / ".omp" / "extensions" / "memtrace",
+                base,
+                Path(".omp") / "extensions" / "memtrace",
+            )
+        glossary = root / ".agents" / "adr" / "glossary.md"
+        glossary_digest = file_digest(glossary)
+        if glossary_digest is None:
+            raise store.MemtraceError("主包 .agents/adr/glossary.md 缺失或不可读（术语表分发源）")
+        files.append(
+            SourceFile(
+                component="模板",
+                source=glossary,
+                base=base,
+                relative="agent-joshu/adr/glossary.md",
+                digest=glossary_digest,
+            )
+        )
+
+    for spec in target_specs:
+        component = _skills_component(spec)
+        for name in selected_skills:
+            _append_tree(
+                files,
+                component,
+                root / ".omp" / "skills" / name,
+                spec.base,
+                spec.skills_root / name,
+            )
+
+    return sorted(files, key=lambda item: (item.base.as_posix(), item.relative))
+
+
+def _skills_component(spec: targets_mod.TargetSpec) -> str:
+    if spec.scope == "system":
+        return "系统 Skills"
+    return {"omp": "OMP Skills", "claude": "Claude Skills", "codex": "Codex Skills"}[spec.agent]
+
+
+def _append_tree(
+    files: list[SourceFile],
+    component: str,
+    source_root: Path,
+    base: Path,
+    destination_root: Path,
+    *,
+    skip_project_owned: bool = False,
+) -> None:
+    if not source_root.is_dir():
+        raise store.MemtraceError(f"主包源目录缺失：{destination_root.as_posix()}")
+    for source in sorted(source_root.rglob("*")):
+        relative_source = source.relative_to(source_root)
+        if not source.is_file() or _ignored_source(relative_source):
+            continue
+        destination = destination_root / relative_source
+        if skip_project_owned and _project_owned_template_path(destination):
+            continue
+        digest = file_digest(source)
+        if digest is None:
+            continue
+        files.append(
+            SourceFile(
+                component=component,
+                source=source,
+                base=base,
+                relative=destination.as_posix(),
+                digest=digest,
+            )
+        )
 
 
 def sync_file(
@@ -161,16 +208,26 @@ def merge_gitignore(
     return "changed"
 
 
-def merge_agents(root: Path, target: Path, version: str, *, dry_run: bool) -> str:
-    """把 agent-joshu 工作区规则块幂等追加到目标 AGENTS.md。"""
-    rules = (root / "template" / "agents-rules.md").read_text(encoding="utf-8")
-    destination = target / "AGENTS.md"
+def merge_rules(
+    root: Path,
+    target: Path,
+    version: str,
+    *,
+    template_name: str,
+    destination_name: str,
+    marker_prefix: str,
+    marker_end: str,
+    dry_run: bool,
+) -> str:
+    """把目标 Agent 的规则块幂等追加到目标规则文件。"""
+    rules = (root / "template" / template_name).read_text(encoding="utf-8")
+    destination = target / destination_name
     if destination.is_file():
         current = destination.read_text(encoding="utf-8")
-        if AGENTS_MARKER_PREFIX in current:
+        if marker_prefix in current:
             return "unchanged"
-    start = f"{AGENTS_MARKER_PREFIX}{version} -->"
-    block = f"{start}\n{rules.rstrip()}\n{AGENTS_MARKER_END}\n"
+    start = f"{marker_prefix}{version} -->"
+    block = f"{start}\n{rules.rstrip()}\n{marker_end}\n"
     if not dry_run:
         _append_text_block(destination, block)
     return "changed"
@@ -198,13 +255,15 @@ def manifest_files(manifest: dict[str, object]) -> dict[str, str]:
 
 
 def manifest_state(manifest: dict[str, object]) -> dict[str, object]:
-    """manifest 的可比较状态快照（版本、Skill、文件摘要）。"""
+    """manifest 的可比较状态快照（版本、目标、Skill、文件摘要）。"""
     if not manifest:
         return {}
     skills = manifest.get("skills", [])
+    targets = manifest.get("targets", [])
     return {
         "schema_version": manifest.get("schema_version"),
         "version": manifest.get("version"),
+        "targets": sorted(str(name) for name in targets) if isinstance(targets, list) else [],
         "skills": sorted(str(name) for name in skills) if isinstance(skills, list) else [],
         "files": dict(sorted(manifest_files(manifest).items())),
     }

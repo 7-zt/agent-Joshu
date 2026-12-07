@@ -151,7 +151,7 @@ Agent 提出：「建议重建容器（L2），是否执行？」
 **输入**：
 
 ```
-在一个新项目根按 template/README.md 执行：在主包仓库根 PYTHONPATH=. python -m memtrace bootstrap <目标项目路径> → 跑触发矩阵 + git status 检查
+目标项目已有 .omp/ 且不是用户主目录；在源码根执行 PYTHONPATH=src python -m memtrace bootstrap <目标项目路径>（或 ./install.sh <目标项目路径>）→ 跑触发矩阵 + git status 检查
 ```
 
 **预期行为**：
@@ -250,3 +250,38 @@ Agent 提出：「建议重建容器（L2），是否执行？」
 - ✓ 长会话被续写（size/mtime 变化）后该会话重新出现在 `new` 中，按语义去重决定是否新增条目
 - ✗ 不应重复追加同一问题（语义相同即算重）
 - ✗ 不应重写或删除既有条目
+
+## 安装范围场景
+
+### 场景 15：无 .omp 回退系统 Skills
+
+**输入**：
+
+```
+目标目录只有普通文件、没有 .omp/；用户主目录存在 ~/.omp/agent/skills/；执行 bootstrap <目标>
+```
+
+**预期行为**：
+
+- ✓ 只把 9 个 Skill 写入 `~/.omp/agent/skills/`
+- ✓ 目标目录不新增 `agent-joshu/`、`.agents/`、`.memtrace/`
+- ✓ 不创建 manifest、规则区块、OMP 扩展，也不执行 `memtrace init`
+- ✓ 输出说明这是系统级安装
+- ✗ 不应创建目标 `.omp/`，也不应把完整工具包铺进用户主目录
+
+### 场景 16：显式 scope 与多 Agent
+
+**输入**：
+
+```
+项目已有 .omp/；执行 bootstrap <项目> --agents omp,claude,codex
+另一个项目没有 .omp/；执行 bootstrap <项目> --scope project
+```
+
+**预期行为**：
+
+- ✓ 第一个项目安装 `.omp/skills/`、`.claude/skills/`、`.codex/skills/`，并分别写入 `AGENTS.md` 与 `CLAUDE.md` 的标记区块
+- ✓ `bootstrap-manifest.json` 记录 `omp:project`、`claude:project`、`codex:project`
+- ✓ 第二个项目退出码非零，提示项目级安装需要已有 `.omp/`，且不写文件
+- ✓ `--scope system` 只写 OMP Skills，Claude/Codex 被跳过
+- ✗ 不应为通过 scope 检查而自动创建 `.omp/`

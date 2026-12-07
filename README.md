@@ -43,7 +43,9 @@
 
 涉及依赖安装、环境修改、容器重建、服务重启或生产变更时，本项目只提供分级和检查方法，实际操作仍需要明确授权。
 
-把这套工作包装进任意项目只需一条命令，安装与更新步骤见 [template/README.md](./template/README.md)。
+安装入口是 `memtrace bootstrap`，只需要 Python 3.10+，零第三方依赖，不联网。默认按目标路径判断安装范围：目标不是主目录且已有 `.omp/` 时，安装完整项目工具包；目标等于主目录或没有 `.omp/` 时，只把 9 个 Skill 装到 `~/.omp/agent/skills/`，不创建 manifest、规则、扩展或 `.memtrace/`。Claude Code 与 Codex 只在项目级安装，分别写 `.claude/skills/` + `CLAUDE.md`、`.codex/skills/` + `AGENTS.md`。
+
+源码目录或解压后的 ZIP 根目录提供 `install.sh` / `install.ps1`，自动定位 Python 3.10+ 并调用 bootstrap；没有 git、npm 或网络依赖。npm 入口由独立 PR 接入。完整步骤、ZIP 用法与更新规则见 [template/README.md](./template/README.md)。
 
 ## 目录
 
@@ -63,7 +65,9 @@
 ├── tests/               memtrace 行为测试与 bootstrap 回归（pytest）；Skill 触发矩阵与场景回归卡（omp-loading.md、scenarios.md）
 ├── .memtrace/           任务过程（memtrace 数据，本地，不进 git）
 ├── .memtrace-archive/   旧任务只读归档（本地，不进 git）
-└── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
+├── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
+├── install.sh           离线安装入口（macOS / Linux / Git Bash）
+├── install.ps1          离线安装入口（Windows PowerShell）
 ```
 
 ## Skill 库
