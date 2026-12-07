@@ -67,4 +67,4 @@ repos:
         entry: npx --yes prettier@3 --check --ignore-unknown
         language: system
         types: [markdown]
-        exclude: ^(?:\.agents|\.omp)/
+        exclude: ^(?:\.agents|\.omp|\.claude|\.codex)/

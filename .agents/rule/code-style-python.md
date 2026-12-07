@@ -2,10 +2,10 @@
 
 ## 基础
 
-- Python 3.12+，使用 `type` 别名和 PEP 695 泛型语法。
+- 运行时兼容 Python 3.10+；`src/memtrace/` 必须保持 3.10 兼容与零第三方依赖。
+- 仅 3.12+ 的项目代码可以使用 `type` 别名与 PEP 695 泛型；3.10 兼容代码使用 `typing` 与 `from __future__ import annotations`。
 - 行宽 120，使用 ruff 检查和格式化。
-- 异步操作使用 anyio。
-- 不使用 `from __future__ import annotations`。需要前向引用时使用 `TYPE_CHECKING` 和字符串字面量。
+- 异步操作按项目已选依赖使用；没有依赖时不引入。
 - 禁止相对导入。
 
 ## 命名
@@ -22,7 +22,7 @@
 - 公共函数、方法、模块级变量写完整类型注解。
 - 使用 `collections.abc` 的 `Callable`、`Iterable`、`Sequence`，不优先使用 `typing` 同名类型。
 - 使用 `Protocol` 表达结构契约，使用 `runtime_checkable` 只在确实需要运行时检查时。
-- 使用 `msgspec.Struct` 表达不可变数据，使用 pydantic `BaseModel` 表达配置和需要校验的输入。
+- 数据对象优先不可变，优先使用标准库 `dataclasses`；项目已引入 `msgspec` 或 pydantic 时按项目约定。
 - 避免 `Any`。必须使用时，把范围限制在边界适配层，并在调用点收窄。
 - 使用 `cast` 时说明无法由类型系统表达的原因，不用它掩盖真实类型错误。
 
@@ -38,12 +38,12 @@
 - 异常用于无法继续的情况，不用异常做正常分支。
 - 不写防御性分支处理不会发生的输入。需求没有定义的输入直接报错。
 - 不使用可变默认参数。
-- 数据对象优先不可变。需要更新时使用 `msgspec.structs.replace` 或显式构造新对象。
+- 数据对象优先不可变。需要更新时显式构造新对象；使用不可变库时按该库的替换 API。
 
 ## 配置
 
 - 配置模型放在 `settings.py` 或所属领域的 `config.py`。
-- 配置字段写 `Field(description=...)`，说明单位和默认值含义。
+- 使用 pydantic 时配置字段写 `Field(description=...)`；标准库配置在字段旁注释单位和默认值含义。
 - 配置读取集中在 `load_settings()`；业务代码不直接读环境变量。
 - 不测试配置模型默认值和来源优先级。
 

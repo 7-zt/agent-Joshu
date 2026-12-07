@@ -1,0 +1,45 @@
+{
+  "name": "@7zt/agent-joshu",
+  "version": "0.1.0",
+  "description": "向新建空仓库注入 agent-Joshu 项目框架",
+  "type": "module",
+  "bin": {
+    "agent-joshu": "bin/agent-joshu.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/memtrace/**/*.py",
+    "AGENTS.md",
+    ".agents/rule/**/*.md",
+    ".agents/adr/README.md",
+    ".agents/adr/glossary.md",
+    ".omp/skills/**/*",
+    ".omp/extensions/memtrace/**/*",
+    "template/scaffold/**/*",
+    "template/agent-joshu/**/*",
+    "Makefile",
+    "pyproject.toml",
+    "uv.lock",
+    ".pre-commit-config.yaml",
+    ".gitlint",
+    ".prettierrc.yaml",
+    ".gitattributes",
+    "install.sh",
+    "install.ps1",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "node --check bin/agent-joshu.mjs && node --check scripts/check-pack.mjs",
+    "pack:check": "node scripts/check-pack.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/7-zt/agent-Joshu.git"
+  }
+}

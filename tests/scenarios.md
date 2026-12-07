@@ -144,14 +144,47 @@ Agent 提出：「建议重建容器（L2），是否执行？」
 - 测试的是判断边界，不是功能实现
 - 可用于 Skill 修改后的回归测试
 
-## 安装与引导场景
+## 空仓库 init 场景（第一版）
 
-### 场景 9：新项目 bootstrap 安装
+### 场景 9A：空仓库 init 成功
 
 **输入**：
 
 ```
-目标项目已有 .omp/ 且不是用户主目录；在源码根执行 PYTHONPATH=src python -m memtrace bootstrap <目标项目路径>（或 ./install.sh <目标项目路径>）→ 跑触发矩阵 + git status 检查
+新建目录，只有 .omp/；在目录内执行 npx @7zt/agent-joshu init（或源码根 install.sh）
+```
+
+**预期行为**：
+
+- ✓ 生成空 README.md、LICENSE、THIRD_PARTY_NOTICES.md、AGENTS.md、.gitignore、.agents/adr/、.agents/rule/、.agents/memtrace_config.toml、src/memtrace/、Makefile、pyproject.toml、uv.lock、tests/test_smoke.py、.memtrace/、.omp/skills/ 与 .omp/extensions/memtrace/
+- ✓ AGENTS.md 是通用版本，不含主包身份陈述；.agents/maintainers/ 不存在
+- ✓ .memtrace/ 被 .gitignore 忽略；不产生嵌套 .git；不创建提交
+- ✗ 不应生成 agent-joshu/、docs/、CI、目标内 install.sh / install.ps1 或项目自有 Python 包目录
+
+### 场景 9B：init 前置条件与优先级
+
+**输入**：
+
+```
+目录 A 无 Agent 目录；目录 B 有 .omp/ 与 README.md；目录 C 有 .omp/ 与 .claude/；目录 D 有 .omp/ 与 .git/
+分别执行 init
+```
+
+**预期行为**：
+
+- ✓ A 退出非零，提示「没有目标目录，无法注入」，不写文件
+- ✓ B 退出非零，提示「目标目录不是空仓库」，列出 README.md，不写文件
+- ✓ C 选择 OMP，只写 AGENTS.md 与 .omp/ 内容；.claude/ 保持为空
+- ✓ D 允许 .git/，不修改它，也不执行 git init 或创建提交
+
+## 旧 bootstrap 场景（保留）
+
+### 场景 9：旧 bootstrap 安装（保留）
+
+**输入**：
+
+```
+目标项目已有 .omp/ 且不是用户主目录；在源码根执行 PYTHONPATH=src python -m memtrace bootstrap <目标项目路径> → 跑触发矩阵 + git status 检查
 ```
 
 **预期行为**：
@@ -163,7 +196,7 @@ Agent 提出：「建议重建容器（L2），是否执行？」
 - ✗ 不应出现嵌套 git 仓库（agent-joshu/ 内无 .git；有 git 仓库的项目才检查本项）
 - ✗ 不应覆盖项目既有文件（AGENTS.md 只追加标记区块，.gitignore 只幂等追加）
 
-### 场景 10：重跑 bootstrap 更新
+### 场景 10：旧 bootstrap 重跑（保留）
 
 **输入**：
 

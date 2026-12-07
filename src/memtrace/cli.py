@@ -1,4 +1,4 @@
-"""memtrace CLI：init / bootstrap / create / log / read / search / update。
+"""memtrace CLI：init / scaffold / bootstrap / create / log / read / search / update。
 
 零第三方依赖，argparse 子命令。Windows 与 Linux 均可运行
 （Python 3.10+，路径全用 pathlib，文本统一 UTF-8 + LF）。
@@ -11,6 +11,7 @@ from pathlib import Path
 from memtrace import __version__, store, wal
 from memtrace import bootstrap as bootstrap_mod
 from memtrace import config as config_mod
+from memtrace import scaffold as scaffold_mod
 from memtrace import search as search_mod
 
 
@@ -67,6 +68,16 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
         agents_arg=args.agents,
         all_agents=args.all,
         scope_arg=args.scope,
+    )
+
+
+def cmd_scaffold(args: argparse.Namespace) -> int:
+    """scaffold 子命令：在当前空仓库注入项目框架。"""
+    return scaffold_mod.scaffold_project(
+        Path.cwd(),
+        agent=args.agent,
+        dry_run=args.dry_run,
+        print_line=_print,
     )
 
 
@@ -215,6 +226,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_init = sub.add_parser("init", help="在项目根初始化（写 .agents/memtrace_config.toml + 任务根目录）")
     p_init.set_defaults(func=cmd_init)
+
+    p_scaffold = sub.add_parser("scaffold", help="在当前空仓库注入 agent-Joshu 项目框架")
+    p_scaffold.add_argument(
+        "--agent",
+        choices=scaffold_mod.AGENT_PRIORITY,
+        help="显式选择 Agent；缺省按 OMP > Claude > Codex 优先级",
+    )
+    p_scaffold.add_argument("--dry-run", action="store_true", help="只预览，不写文件")
+    p_scaffold.set_defaults(func=cmd_scaffold)
 
     p_bootstrap = sub.add_parser("bootstrap", help="项目级完整安装或系统级 Skills 安装")
     p_bootstrap.add_argument("target", nargs="?", default=None, help="目标路径；缺省当前目录")

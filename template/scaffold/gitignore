@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 任务过程（本地，不进 git）
+.memtrace/
+.memtrace-archive/
+
+# 临时与备份文件
+*.tmp
+*.new

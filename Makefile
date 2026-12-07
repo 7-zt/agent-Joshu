@@ -125,7 +125,7 @@ check: pre-commit ruff ty test-quiet				## Run lightweight daily checks
 .PHONY: check-docs
 check-docs:											## Check Markdown formatting
 	@echo "${INFO} Checking Markdown files..."
-	@files=$$(git -c core.quotePath=false ls-files '*.md' | grep -v -E '^(\.agents|\.omp)/'); \
+	@files=$$(git -c core.quotePath=false ls-files '*.md' | grep -v -E '^(\.agents|\.omp|\.claude|\.codex)/'); \
 	if [ -z "$$files" ]; then \
 		echo "${OK} No Markdown files found"; \
 		exit 0; \
@@ -140,7 +140,7 @@ check-docs:											## Check Markdown formatting
 .PHONY: fix-docs
 fix-docs:											## Run Markdown formatters
 	@echo "${INFO} Running Markdown formatters..."
-	@files=$$(git -c core.quotePath=false ls-files '*.md' | grep -v -E '^(\.agents|\.omp)/'); \
+	@files=$$(git -c core.quotePath=false ls-files '*.md' | grep -v -E '^(\.agents|\.omp|\.claude|\.codex)/'); \
 	if [ -z "$$files" ]; then \
 		echo "${OK} No Markdown files found"; \
 		exit 0; \

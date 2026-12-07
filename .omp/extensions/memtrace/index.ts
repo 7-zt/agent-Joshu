@@ -28,15 +28,28 @@ function findProjectRoot(startDir: string): string | null {
    return null;
 }
 
-// 主包 src 布局：memtrace 包位于 <仓库根>/src，作为 PYTHONPATH 根。
+// memtrace 包位于项目根 src/，作为 PYTHONPATH 根。
 // Windows/Linux 通用；避免依赖 OMP 配置里的绝对路径。
 function defaultKitRoot(): string {
    // fileURLToPath 处理 Windows 的 file:///C:/...，避免把 /C:/ 当成本地路径。
    const file = fileURLToPath(import.meta.url);
-   return join(dirname(dirname(dirname(file))), "src");
+   let current = dirname(file);
+   while (true) {
+      if (existsSync(join(current, "src", "memtrace", "__init__.py"))) {
+         return join(current, "src");
+      }
+      const parent = dirname(current);
+      if (parent === current) break;
+      current = parent;
+   }
+   return join(dirname(dirname(dirname(dirname(file)))), "src");
 }
 
 function resolveKitRoot(projectRoot: string): string {
+   const projectSrc = join(projectRoot, "src");
+   if (existsSync(join(projectSrc, "memtrace", "__init__.py"))) {
+      return projectSrc;
+   }
    const vendoredRoot = join(projectRoot, "agent-joshu");
    if (existsSync(join(vendoredRoot, "memtrace", "__init__.py"))) {
       return vendoredRoot;

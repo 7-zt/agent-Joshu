@@ -46,4 +46,4 @@ export PYTHONPATH="$PYTHON_SRC${PYTHONPATH:+$PATH_SEP$PYTHONPATH}"
 export PYTHONUTF8=1
 export PYTHONIOENCODING=utf-8
 
-exec "$PYTHON_BIN" -m memtrace bootstrap --agents auto --scope auto "$@"
+exec "$PYTHON_BIN" -m memtrace scaffold "$@"
