@@ -43,7 +43,70 @@
 
 涉及依赖安装、环境修改、容器重建、服务重启或生产变更时，本项目只提供分级和检查方法，实际操作仍需要明确授权。
 
-把这套工作包装进任意项目只需一条命令，安装与更新步骤见 [template/README.md](./template/README.md)。
+安装入口是 `memtrace bootstrap`，只需要 Python 3.10+，零第三方依赖，不联网。默认按目标路径判断安装范围：目标不是主目录且已有 `.omp/` 时，安装完整项目工具包；目标等于主目录或没有 `.omp/` 时，只把 9 个 Skill 装到 `~/.omp/agent/skills/`，不创建 manifest、规则、扩展或 `.memtrace/`。Claude Code 与 Codex 只在项目级安装，分别写 `.claude/skills/` + `CLAUDE.md`、`.codex/skills/` + `AGENTS.md`。
+
+源码目录或解压后的 ZIP 根目录提供 `install.sh` / `install.ps1`，自动定位 Python 3.10+ 并调用 bootstrap；没有 git、npm 或网络依赖。npm 入口由独立 PR 接入。完整步骤、ZIP 用法与更新规则见 [template/README.md](./template/README.md)。
+
+## 安装与使用
+
+### 安装
+
+在源码目录或解压后的 ZIP 根目录执行；目标路径缺省为当前目录：
+
+```bash
+./install.sh /path/to/project
+```
+
+```powershell
+.\install.ps1 C:\path\to\project
+```
+
+安装范围按目标路径自动判断：
+
+- 目标不是用户主目录且已有 `.omp/`：项目级完整安装，包含 `agent-joshu/`、项目 Skills、OMP 扩展、规则和 `.memtrace/`。
+- 目标等于用户主目录，或目标没有 `.omp/`：系统级只安装 9 个 Skill 到 `~/.omp/agent/skills/`，不写 manifest、规则、扩展、`.agents/` 或 `.memtrace/`。
+- Claude Code 与 Codex 只支持项目级；系统级安装会跳过它们。
+
+常用参数：
+
+```bash
+# 显式项目级（要求目标已有 .omp/）
+./install.sh /path/to/project --scope project
+
+# 同时安装 OMP、Claude Code、Codex 三套项目级目标
+./install.sh /path/to/project --agents omp,claude,codex
+
+# 强制系统级 Skills
+./install.sh /path/to/project --scope system
+
+# 只预览，不写文件
+./install.sh /path/to/project --dry-run
+```
+
+`--agents auto` 会检测目标目录、主目录与 PATH；`--agents` 缺省为 `omp`，`--all` 等价于三套目标。`--skills` 可传逗号分隔的 Skill 子集，`--skip-init` 跳过收尾的 `memtrace init`。
+
+也可以绕过安装脚本，直接调用 Python 入口：
+
+```bash
+PYTHONPATH=src python -m memtrace bootstrap /path/to/project
+```
+
+### 在 Agent 中使用
+
+- 项目级 OMP 安装：重启或新开 OMP 会话，`/skills` 应列出 9 个 Skill；会话开始出现 memtrace 当前任务注入。项目内 memtrace CLI 用 `PYTHONPATH=agent-joshu python -m memtrace read --list`。
+- 项目级 Claude Code / Codex 安装：新开会话后检查 `.claude/skills/` 或 `.codex/skills/`；两者不加载 OMP 扩展，memtrace 只能通过 CLI 显式使用。
+- 系统级安装：Skill 位于 `~/.omp/agent/skills/`，项目目录不会出现 `agent-joshu/`、`.agents/` 或 `.memtrace/`；需要 memtrace 时从主包源码执行 `PYTHONPATH=src python -m memtrace ...`。
+
+### 更新
+
+重跑同一条安装命令即可比对更新：
+
+```bash
+./install.sh /path/to/project --dry-run   # 先看漂移
+./install.sh /path/to/project             # 再更新
+```
+
+项目自有内容不覆盖；你改过的 kit 文件保留项目版，新版写同名 `.new`；主包已删除的内容只在报告中列为残留，不自动清理。系统级安装没有 manifest，更新冲突同样写 `.new`。完整规则见 [template/README.md](./template/README.md)。
 
 ## 目录
 
@@ -63,7 +126,9 @@
 ├── tests/               memtrace 行为测试与 bootstrap 回归（pytest）；Skill 触发矩阵与场景回归卡（omp-loading.md、scenarios.md）
 ├── .memtrace/           任务过程（memtrace 数据，本地，不进 git）
 ├── .memtrace-archive/   旧任务只读归档（本地，不进 git）
-└── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
+├── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
+├── install.sh           离线安装入口（macOS / Linux / Git Bash）
+├── install.ps1          离线安装入口（Windows PowerShell）
 ```
 
 ## Skill 库

@@ -17,7 +17,11 @@ memtrace 是本仓库自研的任务过程记录器：每项目根 `.memtrace/` 
 
 ## 命令速查
 
-在项目根执行（Python 3.10+，无第三方依赖；包位于主包仓库 `memtrace/`，`PYTHONPATH` 指向主包根或已 pip 安装）：
+在项目根执行（Python 3.10+，无第三方依赖）：
+
+- 项目级安装：CLI 位于项目内 `agent-joshu/memtrace/`，使用 `PYTHONPATH=agent-joshu python -m memtrace`。
+- 主包源码：使用 `PYTHONPATH=src python -m memtrace`。
+- 系统级 Skills 安装不带 CLI；需要 memtrace 时从主包源码或已安装的 Python 包调用。
 
 ```bash
 memtrace init                          # 首次：写 .agents/memtrace_config.toml
@@ -57,6 +61,10 @@ memtrace update <任务引用> --status closed --reason "原因" --actor <谁>
 - `memtrace-hook`：OMP 扩展自动抓的客观元数据（文件清单、命令摘要）。
 - `user`：用户口述的决定。
 - 其他具名 agent（如 `codex-verify`）：验证者记录。
+
+## 兼容性（Claude Code / Codex）
+
+Claude Code 与 Codex 只支持项目级安装，分别使用 `.claude/skills/` 与 `.codex/skills/`。两者不加载 OMP 扩展，因此没有会话开始注入与 hook 自动记录；memtrace 只通过上面的 CLI 命令显式使用。需要 OMP 扩展能力时，在 OMP 项目中使用项目级安装。
 
 ## 与其他记录的分工
 

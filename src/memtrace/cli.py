@@ -56,7 +56,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_bootstrap(args: argparse.Namespace) -> int:
-    """bootstrap 子命令：把主包复制为目标项目内的自含工具包。"""
+    """bootstrap 子命令：项目级完整安装或系统级 Skills 安装。"""
     return bootstrap_mod.bootstrap_project(
         args.target,
         skills_arg=args.skills,
@@ -64,6 +64,9 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
         skip_init=args.skip_init,
         init_project=init_project,
         print_line=_print,
+        agents_arg=args.agents,
+        all_agents=args.all,
+        scope_arg=args.scope,
     )
 
 
@@ -213,9 +216,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_init = sub.add_parser("init", help="在项目根初始化（写 .agents/memtrace_config.toml + 任务根目录）")
     p_init.set_defaults(func=cmd_init)
 
-    p_bootstrap = sub.add_parser("bootstrap", help="把主包复制为目标项目内的自含工具包")
-    p_bootstrap.add_argument("target", help="已存在的目标项目路径")
+    p_bootstrap = sub.add_parser("bootstrap", help="项目级完整安装或系统级 Skills 安装")
+    p_bootstrap.add_argument("target", nargs="?", default=None, help="目标路径；缺省当前目录")
     p_bootstrap.add_argument("--skills", help="逗号分隔的 Skill 子集；缺省复制全部")
+    p_bootstrap.add_argument("--agents", help="auto 或逗号分隔的 omp/claude/codex；缺省 omp")
+    p_bootstrap.add_argument("--all", action="store_true", help="安装 omp、claude、codex 三套目标")
+    p_bootstrap.add_argument(
+        "--scope",
+        choices=("auto", "project", "system"),
+        default="auto",
+        help="项目级 / 系统级；auto 按目标是否已有 .omp/ 判断",
+    )
     p_bootstrap.add_argument("--dry-run", action="store_true", help="只预览动作与漂移，不写文件")
     p_bootstrap.add_argument("--skip-init", action="store_true", help="跳过收尾 memtrace init")
     p_bootstrap.set_defaults(func=cmd_bootstrap)
