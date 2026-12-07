@@ -155,7 +155,7 @@ def sync_file(
     destination = target / source.relative
     if not destination.exists():
         if not dry_run:
-            _atomic_copy(source.source, destination)
+            atomic_copy(source.source, destination)
         return "added", not dry_run
     if destination.is_file():
         current_digest = file_digest(destination)
@@ -165,13 +165,13 @@ def sync_file(
             old_digest is None and source.relative == "agent-joshu/VERSION"
         ):
             if not dry_run:
-                _atomic_copy(source.source, destination)
+                atomic_copy(source.source, destination)
             return "updated", not dry_run
 
     candidate = destination.with_name(destination.name + ".new")
     candidate_changed = not candidate.is_file() or file_digest(candidate) != source.digest
     if not dry_run and candidate_changed:
-        _atomic_copy(source.source, candidate)
+        atomic_copy(source.source, candidate)
     return "conflict", candidate_changed and not dry_run
 
 
@@ -284,7 +284,7 @@ def dump_manifest(manifest: dict[str, object]) -> str:
 
 def write_manifest(path: Path, manifest: dict[str, object]) -> None:
     """原子写入 manifest 文件。"""
-    _atomic_write_bytes(path, dump_manifest(manifest).encode("utf-8"))
+    atomic_write_bytes(path, dump_manifest(manifest).encode("utf-8"))
 
 
 def collect_project_owned(target: Path) -> list[str]:
@@ -339,10 +339,10 @@ def _append_text_block(path: Path, block: str) -> None:
     if existing:
         separator = b"\n" if existing.endswith(b"\n") else b"\n\n"
     content = existing + separator + block.rstrip().encode("utf-8") + b"\n"
-    _atomic_write_bytes(path, content)
+    atomic_write_bytes(path, content)
 
 
-def _atomic_copy(source: Path, destination: Path) -> None:
+def atomic_copy(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
         prefix=f".{destination.name}.",
@@ -359,7 +359,7 @@ def _atomic_copy(source: Path, destination: Path) -> None:
             tmp.unlink()
 
 
-def _atomic_write_bytes(path: Path, content: bytes) -> None:
+def atomic_write_bytes(path: Path, content: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
         prefix=f".{path.name}.",

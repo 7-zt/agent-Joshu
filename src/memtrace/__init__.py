@@ -9,4 +9,4 @@
 规格来源：grill-memtrace.md「memtrace 规格 v1.0」（2026-09-22 定稿）。
 """
 
-__version__ = "1.0.0"
+__version__ = "0.1.0"

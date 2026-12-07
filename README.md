@@ -39,74 +39,86 @@
 - 需求梳理、技术调研、架构设计、Python 工程实践、代码质量评审和文档改写。
 - 大模型推理服务的部署排障、性能分析、基线测量、问题报告和知识沉淀。
 - 项目上下文管理、架构决定记录、跨设备安装和新项目初始化。
-- 单 Agent 工作流，以及 Herdr 可用时的多 Agent 设计、验证和执行分工。
+- 单 Agent 工作流；需要时再手动拆分设计、验证与执行。
 
 涉及依赖安装、环境修改、容器重建、服务重启或生产变更时，本项目只提供分级和检查方法，实际操作仍需要明确授权。
 
-安装入口是 `memtrace bootstrap`，只需要 Python 3.10+，零第三方依赖，不联网。默认按目标路径判断安装范围：目标不是主目录且已有 `.omp/` 时，安装完整项目工具包；目标等于主目录或没有 `.omp/` 时，只把 9 个 Skill 装到 `~/.omp/agent/skills/`，不创建 manifest、规则、扩展或 `.memtrace/`。Claude Code 与 Codex 只在项目级安装，分别写 `.claude/skills/` + `CLAUDE.md`、`.codex/skills/` + `AGENTS.md`。
-
-源码目录或解压后的 ZIP 根目录提供 `install.sh` / `install.ps1`，自动定位 Python 3.10+ 并调用 bootstrap；没有 git、npm 或网络依赖。npm 入口由独立 PR 接入。完整步骤、ZIP 用法与更新规则见 [template/README.md](./template/README.md)。
-
 ## 安装与使用
 
-### 安装
+### 初始化空仓库
 
-在源码目录或解压后的 ZIP 根目录执行；目标路径缺省为当前目录：
+安装入口是 `agent-joshu init`。它只在当前目录执行，不创建父目录或新项目目录。
+
+当前目录必须由 Agent 先创建好工作目录，至少存在 `.omp/`、`.claude/` 或 `.codex/` 之一；否则报错「没有目标目录，无法注入」。除这些目录和可选的 `.git/` 外，当前目录不能有其他内容；否则报错「目标目录不是空仓库，无法注入」，并且不写任何文件。
+
+多个 Agent 目录同时存在时按 OMP > Claude > Codex 选择一套，只安装一套；其余目录不删除、不修改。`init` 不执行 `git init`、不创建提交、不修改 `.git/`。
+
+在线使用 npm：
 
 ```bash
-./install.sh /path/to/project
+cd /path/to/new-project
+npx @7zt/agent-joshu init
+```
+
+离线使用源码包根部的脚本：
+
+```bash
+cd /path/to/new-project
+/path/to/agent-Joshu/install.sh
 ```
 
 ```powershell
-.\install.ps1 C:\path\to\project
+Set-Location C:\path\to\new-project
+C:\path\to\agent-Joshu\install.ps1
 ```
-
-安装范围按目标路径自动判断：
-
-- 目标不是用户主目录且已有 `.omp/`：项目级完整安装，包含 `agent-joshu/`、项目 Skills、OMP 扩展、规则和 `.memtrace/`。
-- 目标等于用户主目录，或目标没有 `.omp/`：系统级只安装 9 个 Skill 到 `~/.omp/agent/skills/`，不写 manifest、规则、扩展、`.agents/` 或 `.memtrace/`。
-- Claude Code 与 Codex 只支持项目级；系统级安装会跳过它们。
 
 常用参数：
 
 ```bash
-# 显式项目级（要求目标已有 .omp/）
-./install.sh /path/to/project --scope project
-
-# 同时安装 OMP、Claude Code、Codex 三套项目级目标
-./install.sh /path/to/project --agents omp,claude,codex
-
-# 强制系统级 Skills
-./install.sh /path/to/project --scope system
+# 多个 Agent 目录并存时显式选择；目标目录必须已存在
+npx @7zt/agent-joshu init --agent claude
 
 # 只预览，不写文件
-./install.sh /path/to/project --dry-run
+npx @7zt/agent-joshu init --dry-run
 ```
 
-`--agents auto` 会检测目标目录、主目录与 PATH；`--agents` 缺省为 `omp`，`--all` 等价于三套目标。`--skills` 可传逗号分隔的 Skill 子集，`--skip-init` 跳过收尾的 `memtrace init`。
+离线时把 `npx @7zt/agent-joshu` 换成源码包根部的 `install.sh` 或 `install.ps1` 路径。
 
-也可以绕过安装脚本，直接调用 Python 入口：
+安装只需要 Python 3.10+。安装来源是 npm 包或脚本复制的文件，不 clone 主包，目标项目不会出现嵌套 `.git`。
 
-```bash
-PYTHONPATH=src python -m memtrace bootstrap /path/to/project
+`init` 生成的顶层结构：
+
+```text
+<当前目录>/
+├── README.md              初始为空
+├── LICENSE                MIT
+├── THIRD_PARTY_NOTICES.md
+├── AGENTS.md              或 CLAUDE.md
+├── .gitignore
+├── .agents/
+│   ├── adr/
+│   ├── rule/
+│   └── memtrace_config.toml
+├── src/memtrace/
+├── Makefile
+├── pyproject.toml
+├── uv.lock
+├── tests/test_smoke.py
+├── .memtrace/
+└── .omp/ 或 .claude/ 或 .codex/
 ```
+
+不生成 `agent-joshu/`、`docs/`、CI 工作流、项目自有 Python 包目录，也不在目标内写 `install.sh` / `install.ps1`。规则、Skills、memtrace 源码随项目 git 提交；`.memtrace/` 由 `.gitignore` 忽略。
 
 ### 在 Agent 中使用
 
-- 项目级 OMP 安装：重启或新开 OMP 会话，`/skills` 应列出 9 个 Skill；会话开始出现 memtrace 当前任务注入。项目内 memtrace CLI 用 `PYTHONPATH=agent-joshu python -m memtrace read --list`。
-- 项目级 Claude Code / Codex 安装：新开会话后检查 `.claude/skills/` 或 `.codex/skills/`；两者不加载 OMP 扩展，memtrace 只能通过 CLI 显式使用。
-- 系统级安装：Skill 位于 `~/.omp/agent/skills/`，项目目录不会出现 `agent-joshu/`、`.agents/` 或 `.memtrace/`；需要 memtrace 时从主包源码执行 `PYTHONPATH=src python -m memtrace ...`。
+- OMP：重启或新开 OMP 会话，`/skills` 应列出 9 个 Skill；会话开始出现 memtrace 当前任务注入。项目内 memtrace CLI 用 `PYTHONPATH=src python -m memtrace read --list`。
+- Claude Code：新开会话后检查 `.claude/skills/` 与 `CLAUDE.md`；不加载 OMP 扩展，memtrace 通过 CLI 显式使用。
+- Codex：新开会话后检查 `.codex/skills/` 与 `AGENTS.md`；不加载 OMP 扩展，memtrace 通过 CLI 显式使用。
 
-### 更新
+### 旧 bootstrap 与更新
 
-重跑同一条安装命令即可比对更新：
-
-```bash
-./install.sh /path/to/project --dry-run   # 先看漂移
-./install.sh /path/to/project             # 再更新
-```
-
-项目自有内容不覆盖；你改过的 kit 文件保留项目版，新版写同名 `.new`；主包已删除的内容只在报告中列为残留，不自动清理。系统级安装没有 manifest，更新冲突同样写 `.new`。完整规则见 [template/README.md](./template/README.md)。
+旧 `memtrace bootstrap` 保留给已有项目，不是新项目入口；相关实现与测试仍在仓库中，但新文档不再展开。第一版只实现 `init`，`upgrade` 尚未实现；已初始化项目不要在已有内容上重跑 `init`。
 
 ## 目录
 
@@ -114,21 +126,28 @@ PYTHONPATH=src python -m memtrace bootstrap /path/to/project
 ├── README.md            本文件
 ├── LICENSE              本项目 MIT License
 ├── THIRD_PARTY_NOTICES.md 第三方来源与许可声明
-├── AGENTS.md            主包工作区规则（架构、Skill 路由、证据纪律、授权分级、存储约定）
-├── .agents/adr/         架构决定记录（proposal/decision/archived/rejected 生命周期 + 术语表）
-├── .agents/rule/        工作规则（代码管理、测试、Python 风格、项目结构、工程取舍、文档撰写）
-├── src/memtrace/        memtrace Python 包（任务过程记录 CLI + bootstrap 部署子命令，零第三方依赖）
+├── AGENTS.md            通用项目规则（Skill 路由、证据纪律、授权分级、存储约定）
+├── package.json         npm 包清单（@7zt/agent-joshu）
+├── bin/                 npm CLI（agent-joshu init）
+├── scripts/             打包与版本一致性检查
+├── install.sh           离线安装入口（当前目录 init）
+├── install.ps1          离线安装入口（Windows PowerShell）
+├── .agents/
+│   ├── adr/             架构决定记录（proposal/decision/archived/rejected 生命周期 + 术语表）
+│   ├── rule/            通用工作规则（代码管理、测试、Python 风格、项目结构、工程取舍、文档撰写）
+│   └── maintainers/     主包专属规则（架构、发布、组件落位、移植例外；不复制到目标项目）
+├── src/memtrace/        memtrace Python 包（任务过程记录 CLI + 空仓库脚手架 + 旧 bootstrap）
 ├── Makefile             开发检查链入口（make check / make check-docs）
 ├── pyproject.toml       开发依赖组与 ruff 配置（uv 管理；memtrace 运行时零依赖不变）
 ├── uv.lock              开发依赖锁定
-├── template/            项目上下文模板（agent-joshu/ 目录源 + agents-rules.md + 安装说明 + 版本标记）
+├── template/
+│   ├── scaffold/        新 init 模板（gitignore、冒烟测试）
+│   └── agent-joshu/     旧 bootstrap 模板（保留）
 ├── reports/             主包自托管工作的问题报告（YYYY-MM-DD-NN-theme.md，事实-only）
-├── tests/               memtrace 行为测试与 bootstrap 回归（pytest）；Skill 触发矩阵与场景回归卡（omp-loading.md、scenarios.md）
+├── tests/               memtrace 行为测试、init 测试、旧 bootstrap 回归与场景卡
 ├── .memtrace/           任务过程（memtrace 数据，本地，不进 git）
 ├── .memtrace-archive/   旧任务只读归档（本地，不进 git）
-├── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
-├── install.sh           离线安装入口（macOS / Linux / Git Bash）
-├── install.ps1          离线安装入口（Windows PowerShell）
+└── .omp/                skills/（9 个 Skill，OMP 项目级自动发现）+ extensions/memtrace/
 ```
 
 ## Skill 库
@@ -148,25 +167,13 @@ PYTHONPATH=src python -m memtrace bootstrap /path/to/project
 - unslop：改写面向用户的文本，去除 AI 痕迹、换回人话；上游要求始终应用。
 - memtrace：任务过程记录，create、log、read、search、update 子命令与阶段性 WAL（变更、推翻、验证、用户纠正）。
 
-## 多代理闭环（herdr 可用时）
-
-```text
-用户需求
-  → claude（study:p2）：按 Skill 设计方案/报告
-  → codex（study:p3）：独立验证（只读，PASS/FAIL + 证据 + 必须修正项）
-  → omp（study:p1）：修正落地执行（L2/L3 命令另行授权）
-  → 产出归档（reports/ 调研目录）
-```
-
-- 前置探测：`test "$HERDR_ENV" = 1`；herdr 不可用时单代理照常。
-- 设计稿与验证报告分别落盘，各自独立成文件；验证只读不改。
-
 ## 维护
 
 - 知识条目（`inference-ops` 的 `references/knowledge/`）按需生成（一场景一条目），引擎大版本发布后标 `needs-review` 复核。
 - 报告解决后从 `reports/` 删除或移入对应任务材料。
 - 新的长期边界决定按 [.agents/adr/README.md](./.agents/adr/README.md) 的生命周期入 ADR 目录；场景回归用 [tests/scenarios.md](./tests/scenarios.md)。
-- `template/` 内容变更时同步更新 `template/agent-joshu/VERSION`；已安装项目重跑 `bootstrap` 比对更新（见 [template/README.md](./template/README.md)「更新」节）。
+- 通用规则只改 `AGENTS.md` 与 `.agents/rule/`；主包架构、发布、组件落位与移植例外改 `.agents/maintainers/`。
+- 版本统一为 `0.1.0`，来源是 `template/agent-joshu/VERSION`、`package.json`、`pyproject.toml` 与 `src/memtrace/__init__.py`；旧 bootstrap 更新流程见 [template/README.md](./template/README.md)。
 
 ## 来源与致谢
 

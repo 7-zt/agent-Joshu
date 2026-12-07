@@ -1,6 +1,6 @@
 # OMP 逐 Skill 触发矩阵
 
-用户自验步骤：确认 Skill 在 OMP 中正确加载与触发。**新项目安装（template/README.md）以本矩阵收尾；主包克隆与 bootstrap 后项目同构，均适用。**
+用户自验步骤：确认 Skill 在 OMP 中正确加载与触发。**新项目用 `agent-joshu init` 注入后以本矩阵收尾；主包克隆与旧 bootstrap 后项目同构，均适用。**
 
 ## 前提条件
 
@@ -48,41 +48,47 @@ inference-ops、grill-me、architect、python-engineering、code-quality、deep-
 
 ## 第 5 步：memtrace CLI 与扩展
 
-- CLI：在主包仓库根执行 `PYTHONPATH=src python -m memtrace --version`（bash）应输出 `memtrace 1.0.0`；`python -m memtrace read --list` 在未 init 的目录报「未找到 memtrace 项目」属正常。
+- CLI：在主包仓库根执行 `PYTHONPATH=src python -m memtrace --version`（bash）应输出 `memtrace 0.1.0`；`python -m memtrace read --list` 在未 init 的目录报「未找到 memtrace 项目」属正常。
 - 扩展：主包仓库根开新 OMP 会话，应出现「memtrace 任务记录已加载」提示；`.memtrace/` 存在任务时会话首条注入 `<memtrace-context>` 当前任务与最近 WAL 摘要。
 
-## 安装范围检查
+## 新 init 检查（第一版入口）
 
-bootstrap 按目标路径决定范围，逐项核对：
+在已有 `.omp/` 的空仓库执行 `npx @7zt/agent-joshu init`（或源码根 `install.sh`），逐项核对：
+
+1. **产物**：空 `README.md`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`AGENTS.md`、`.gitignore`、`.agents/adr/`、`.agents/rule/`、`.agents/memtrace_config.toml`、`src/memtrace/`、`Makefile`、`pyproject.toml`、`uv.lock`、`tests/test_smoke.py`、`.memtrace/`、`.omp/skills/`、`.omp/extensions/memtrace/`。
+2. **不产物**：`agent-joshu/`、`docs/`、`.github/workflows/ci.yml`、目标内 `install.sh` / `install.ps1`、项目自有 Python 包目录。
+3. **规则**：`AGENTS.md` 是通用版本，不含「本仓库是个人 AI 工作流主包」；`.agents/maintainers/` 不存在。
+4. **git**：`git status` 不显示 `.memtrace/`；不产生嵌套 `.git`；不创建提交。
+5. **优先级**：同时有 `.omp/` 与 `.claude/` 时只写 OMP；`.claude/` 保持为空。
+6. **Python**：`PYTHONPATH=src python -m memtrace --version` 输出 `memtrace 0.1.0`；`read --list` 显示无任务。
+7. **拒绝**：无 Agent 目录、存在其他顶层文件时退出非零且不写文件；`.git/` 存在时允许。
+8. 在项目目录重跑第 1–3 步与第 5 步。
+
+## 旧 bootstrap 检查（保留）
+
+以下只验证旧 `memtrace bootstrap`，不是新项目入口。
 
 - 目标已有 `.omp/` 且不是用户主目录：项目级完整安装，生成 `agent-joshu/`、`.omp/skills/`、`.omp/extensions/memtrace/`、`.agents/memtrace_config.toml`、`.memtrace/` 与规则区块。
-- 目标没有 `.omp/` 或目标就是用户主目录：系统级只安装 `~/.omp/agent/skills/` 下 9 个 Skill；目标目录不生成 `agent-joshu/`、`.agents/`、`.memtrace/`，用户主目录也不生成这些内容。
+- 目标没有 `.omp/` 或目标就是用户主目录：系统级只安装 `~/.omp/agent/skills/` 下 9 个 Skill；目标目录不生成 `agent-joshu/`、`.agents/`、`.memtrace/`。
 - `--scope project` 指向没有 `.omp/` 的目标：退出码非零，提示需要 `.omp/`，不写文件。
 - `--scope system` 与 `--agents omp,claude,codex`：只写 OMP Skills，Claude/Codex 被跳过。
 - 系统级安装没有 `bootstrap-manifest.json`；修改一个 Skill 后重跑，同名 `.new` 出现，不自动覆盖。
-
-## 新项目附加检查（bootstrap 安装后执行）
-
-在源码根执行 `PYTHONPATH=src python -m memtrace bootstrap <目标项目路径>`（或 `./install.sh <目标项目路径>`）后，逐项核对：
-
-1. **清单核对**：项目内存在 `agent-joshu/`（含 `memtrace/` 包、`VERSION`、`bootstrap-manifest.json`、`adr/` 骨架）、`.omp/skills/` 下 9 个 Skill 目录、`.omp/extensions/memtrace/`（index.ts）、`.agents/memtrace_config.toml`、`.memtrace/`；选装 Claude/Codex 时还有 `.claude/skills/` + `CLAUDE.md` 或 `.codex/skills/` + `AGENTS.md` 的标记区块。
-2. **git 状态**（有 git 仓库时检查；无 git 项目跳过本项，属完全支持场景）：项目根 `git status` 只见 `agent-joshu/`、`.omp/`、`.agents/`、`AGENTS.md` 与 `.gitignore`；`.memtrace/` 被忽略（过程本地化生效）。
-3. **AGENTS.md 并入**：根 `AGENTS.md` 含 OMP 的 agent-joshu 标记区块；选装 Codex 时另有 codex-rules 标记区块。
-4. 然后在项目目录重跑第 1–3 步与第 5 步（此时技能来自项目 `.omp/skills/`，memtrace 注入应出现）。
+- 旧项目清单：项目内存在 `agent-joshu/`（含 `memtrace/` 包、`VERSION`、`bootstrap-manifest.json`、`adr/` 骨架）；`git status` 只见 `agent-joshu/`、`.omp/`、`.agents/`、`AGENTS.md` 与 `.gitignore`，`.memtrace/` 被忽略。
 
 ## 结果记录
 
-| 项目                              | 状态                                  |
-| --------------------------------- | ------------------------------------- |
-| 9 个 Skill 列表显示               | ☐ 通过 ☐ 失败                         |
-| 正向矩阵 1–9 全过                 | ☐ 通过 ☐ 失败                         |
-| 负向检查（3 项）                  | ☐ 通过 ☐ 失败                         |
-| 内部链接正常                      | ☐ 通过 ☐ 失败                         |
-| Skill 可独立使用                  | ☐ 通过 ☐ 失败                         |
-| memtrace CLI 可用                 | ☐ 通过 ☐ 失败                         |
-| memtrace 扩展注入                 | ☐ 通过 ☐ 失败                         |
-| 新项目 git 状态检查               | ☐ 通过 ☐ 失败 ☐ 不适用（无 git 项目） |
-| 新项目 bootstrap 清单核对（4 项） | ☐ 通过 ☐ 失败 ☐ 不适用                |
+| 项目                          | 状态                                  |
+| ----------------------------- | ------------------------------------- |
+| 9 个 Skill 列表显示           | ☐ 通过 ☐ 失败                         |
+| 正向矩阵 1–9 全过             | ☐ 通过 ☐ 失败                         |
+| 负向检查（3 项）              | ☐ 通过 ☐ 失败                         |
+| 内部链接正常                  | ☐ 通过 ☐ 失败                         |
+| Skill 可独立使用              | ☐ 通过 ☐ 失败                         |
+| memtrace CLI 可用             | ☐ 通过 ☐ 失败                         |
+| memtrace 扩展注入             | ☐ 通过 ☐ 失败                         |
+| 新 init 清单核对（8 项）      | ☐ 通过 ☐ 失败 ☐ 不适用                |
+| 旧 bootstrap git 状态检查     | ☐ 通过 ☐ 失败 ☐ 不适用（无 git 项目） |
+| 旧 bootstrap 清单核对（4 项） | ☐ 通过 ☐ 失败 ☐ 不适用                |
 
 ## 故障排查
 
@@ -90,7 +96,7 @@ bootstrap 按目标路径决定范围，逐项核对：
 2. SKILL.md 的 frontmatter 格式是否正确
 3. `agents/openai.yaml` 是否存在且格式正确
 4. OMP 版本是否支持项目级 `.omp/` 自动发现
-5. memtrace 报「未找到项目」：项目根执行 `PYTHONPATH=<主包根>/src python -m memtrace init`
+5. memtrace 报「未找到项目」：新项目先 `agent-joshu init`；旧项目执行 `PYTHONPATH=<主包根>/src python -m memtrace init`
 6. memtrace 扩展无提示：确认 OMP 加载项目 `.omp/extensions/`，且会话 cwd 在含 `.memtrace/` 的项目内
 
 ## 注意

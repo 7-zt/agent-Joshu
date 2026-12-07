@@ -11,7 +11,7 @@
 
 禁止使用 `codex/`、`claude/`、`agent/` 等工具名作为前缀。禁止直接在 `main` 上修改。
 
-本仓库禁止使用 Git worktree。
+项目不使用 Git worktree；需要并行时使用独立克隆或分支。
 
 ## 提交
 
@@ -31,7 +31,7 @@
 - `topic` 非空，建议使用中文。
 - body 必须存在，必须是顶格无序列表，不允许缩进、空行和非列表行。
 - footer 可选，与 body 之间空一行，使用 Git trailer 风格。
-- GitLab MR 合并生成的 squash 提交例外：消息为标题、空行、`Refs: <project>!N`，没有 body。
+- 宿主平台 squash 合并生成的提交例外：消息为标题、空行、`Refs: <引用>`，没有 body。GitHub 用 `Refs: #N`，GitLab 用 `Refs: <project>!N`。
 
 `amend` 只允许修改提交信息，不允许补充或替换已提交的文件。需要修正内容时新增提交，最终用 squash merge 收敛。
 
@@ -47,7 +47,7 @@ hook 报具体错误时，才运行 `make check USE_COLORS=0` 或更小范围命
 
 任务分支合并到 `main` 使用 squash merge，合并后删除任务分支，本地和远端都删除。即使可以 fast-forward，也不改用普通 merge 或 rebase。
 
-通过 GitLab MR 合并时使用项目 squash 提交模板，消息为标题加 `Refs: <project>!N`，不拼接 MR description。没有 MR 的本地合并按提交规则写列表 body。
+通过 PR/MR 合并时使用宿主平台的 squash 提交模板，消息为标题加 `Refs: <引用>`，不拼接 PR/MR 描述。没有 PR/MR 的本地合并按提交规则写列表 body。
 
 合并前必须取得用户对分支内容的审查确认和明确授权。用户说「提交」默认指提交到任务分支，不代表授权合并或推送。
 

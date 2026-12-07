@@ -51,5 +51,5 @@ if ($OldPythonPath) {
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
 
-& $PythonExe @PythonPrefix -m memtrace bootstrap --agents auto --scope auto @args
+& $PythonExe @PythonPrefix -m memtrace scaffold @args
 exit $LASTEXITCODE

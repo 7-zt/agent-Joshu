@@ -1,11 +1,14 @@
 [project]
 name = "agent-joshu"
-version = "1.0.0"
-description = "个人 AI 工作流主包：Skill 能力层 + memtrace 任务过程记录 + 项目 bootstrap 部署"
+version = "0.1.0"
+description = "个人 AI 工作流主包：Skill 能力层 + memtrace 任务过程记录 + 空仓库 init 脚手架"
 requires-python = ">=3.10"
 
 [tool.uv]
 package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [dependency-groups]
 dev = [

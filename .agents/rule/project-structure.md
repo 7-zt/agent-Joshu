@@ -3,69 +3,53 @@
 ## 顶层
 
 ```text
-agent-Joshu/
-├── src/memtrace/             # memtrace 包：任务过程记录 CLI 与 bootstrap 子命令
-├── tests/                    # 行为测试、bootstrap 回归、触发矩阵与场景清单
-├── .omp/
-│   ├── skills/               # 9 个 Skill，OMP 项目级自动发现
-│   └── extensions/memtrace/  # OMP 扩展：会话注入当前任务、阶段性提醒
-├── template/                 # 项目上下文模板与 bootstrap 静态源
+<项目>/
+├── README.md
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+├── AGENTS.md 或 CLAUDE.md
+├── .gitignore
 ├── .agents/
 │   ├── adr/                  # 长期决定（proposal/decision/rejected/archived）
 │   ├── rule/                 # 工作规则
-│   └── memtrace_config.toml  # 本仓库自身的 memtrace 配置
-├── reports/                  # 事实-only 问题报告
-├── AGENTS.md                 # 仓库导航与规则加载入口
+│   └── memtrace_config.toml  # memtrace 项目配置
+├── src/memtrace/             # memtrace 包：任务过程记录 CLI
+├── Makefile
 ├── pyproject.toml
-├── .pre-commit-config.yaml
-├── .gitlint
 ├── uv.lock
-└── Makefile
+├── tests/                    # 行为测试与冒烟测试
+├── .memtrace/                # 任务过程（本地，不进 git）
+├── .omp/ 或 .claude/ 或 .codex/  # 当前 Agent 的工作目录
+└── reports/                  # 事实-only 问题报告，按需创建
 ```
 
-`.memtrace/` 与 `.memtrace-archive/` 是本地任务过程状态，不进 git。
+`.memtrace-archive/` 是旧任务只读归档，同样留在本地。
 
-## memtrace 包
+## 代码与测试
 
-`src/memtrace/` 是仓库唯一的 Python 运行时代码：
+- 运行时 Python 代码放 `src/`；memtrace 固定在 `src/memtrace/`，不要移动到其他位置。
+- 项目自有代码按包放 `src/<package>/`，与 memtrace 平级；新增包时同步更新 `pyproject.toml`。
+- 测试放 `tests/`，按领域分组；`tests/test_smoke.py` 验证 memtrace CLI 可运行。
+- 临时脚本与任务材料不放在仓库根；放任务目录或 `tmp/`，`tmp/` 不作为正式提交内容。
+- 不在根目录直接堆 Python 模块；根目录只放项目元数据、构建入口与顶层文档。
 
-- `cli.py`：argparse 子命令 `init`、`bootstrap`、`create`、`log`、`read`、`search`、`update`，唯一入口 `python -m memtrace`。
-- `store.py`：任务目录扫描、`memtrace.toml` 读写与状态转换（tk schema v1，split 模式）。
-- `wal.py`：追加式 WAL 与语义小节（变更、推翻、验证、用户纠正）。
-- `config.py`：稀疏 TOML 项目配置。
-- `search.py`：历史检索。
-- `bootstrap.py`：主包到项目的安装与更新编排。
-- `bootstrap_files.py`：文件同步、`bootstrap-manifest.json` 与项目内容合并（AGENTS.md 标记区块、`.gitignore` 幂等追加）。
-- `timeutil.py`、`uuid7.py`：时间戳与任务 ID。
+## Agent 组件
 
-新增子命令在 `cli.py` 注册。数据模型改动不碰 schema 字段，并同一次更新 `.omp/skills/memtrace/SKILL.md`；行为回归场景记录在 `tests/scenarios.md`。
-
-## 组件落位
-
-- 新建 Skill 放 `.omp/skills/<name>/`，必须有 `SKILL.md`；目录名与 frontmatter 用英文，正文用中文，自 ruokee-agent-kit 移植的五个 Skill 与 `unslop` 保留英文正文。组件自包含硬规则见 `AGENTS.md`。
-- Skill 的附属脚本放该 Skill 自己的 `scripts/`（先例：`summarizer`）。
-- OMP 扩展只放 `.omp/extensions/memtrace/`，主包与项目侧共用同一源文件，由 bootstrap 复制分发，不维护第二份。
-- 项目侧上下文骨架改 `template/agent-joshu/`；ADR 术语表单源于 `.agents/adr/glossary.md`，由 bootstrap 映射分发，模板不留副本；并入项目根 `AGENTS.md` 的区块源是 `template/agents-rules.md`；`.gitignore` 追加项在 `template/gitignore.additions`。
-- 工作规则改 `.agents/rule/`，长期决定走 `.agents/adr/`（本地，不入 git），问题报告写 `reports/`（本地，不入 git）。
+- Skill 放当前 Agent 的 skills 目录：`.omp/skills/`、`.claude/skills/` 或 `.codex/skills/`。
+- OMP 扩展只放 `.omp/extensions/memtrace/`；Claude 与 Codex 目标不写扩展。
+- `AGENTS.md` 是 OMP 与 Codex 的规则入口，`CLAUDE.md` 是 Claude 的规则入口；两者内容同源，不维护第二套规则。
+- 工作规则改 `.agents/rule/`；长期决定走 `.agents/adr/`；问题报告写 `reports/`。
+- `.agents/maintainers/` 只存在于主包仓库，目标项目没有，不复制。
 
 ## 依赖边界
 
-- memtrace 只用标准库，兼容 Python 3.10+，路径全用 pathlib，文本统一 UTF-8 与 LF。它会被 vendored 进任意项目，引入一个第三方依赖就破坏安装契约（决定见 [master-kit-ships-code](../adr/decision/2026-09-22-master-kit-ships-code.md)）。
-- 语法下限由 `requires-python` 与 ruff `target-version` 固定在 3.10；[code-style-python](./code-style-python.md) 的 3.12+ 与 PEP 695 条目不适用于 `src/memtrace/`，按[规则冲突处理决定](../adr/decision/2026-11-11-rules-bind-agent-io.md)让位于 3.10 契约。
-- 工具链（ruff、ty、pytest、pre-commit、gitlint）只进 `pyproject.toml` 的 dev 依赖组，不出现在 bootstrap 产物中。
+- `src/memtrace/` 只用标准库，兼容 Python 3.10+；不得为它引入第三方运行时依赖。
+- 工具链（ruff、ty、pytest、pre-commit、gitlint）只进 `pyproject.toml` 的 dev 依赖组，不作为运行时依赖。
 - OMP 扩展以子进程调用 CLI，不 import Python 代码；CLI 不感知扩展存在。
-- `.agents/` 与 `.omp/` 的 Markdown 是手写规则与需同上游逐字节同步的文档，prettier 不重排；`make check-docs` 只检查其余已跟踪 Markdown。
+- `.agents/`、`.omp/`、`.claude/`、`.codex/` 的 Markdown 是手写规则或上游同步文档，prettier 不重排；`make check-docs` 排除这些目录。
 
-## 部署
+## 初始化与更新
 
-部署单元是项目（决定见[project-self-contained-bootstrap](../adr/decision/2026-09-22-project-self-contained-bootstrap.md)）。在主包根执行 `PYTHONPATH=src python -m memtrace bootstrap <目标项目路径>`，按模板、Skills、memtrace、OMP 扩展的顺序复制组件并执行 `memtrace init`；全程零网络，无 git 项目是一等公民场景。安装细节与验证步骤见 [template/README.md](../../template/README.md)。
-
-重跑同一条命令等于更新：项目自有内容（`agent-joshu/adr/`、已并入的标记区块、`agent-joshu/reports/`）永不覆盖；项目改过的 kit 文件写同名 `.new`；主包已删除的内容只列残留不清理。回归验证用 `tests/test_bootstrap.py` 与 `tests/scenarios.md` 场景 9、10。
-
-## 文档与记录
-
-- 长期决定写 `.agents/adr/`（本地，不入 git），生命周期见其 README。
-- 工作规则写 `.agents/rule/`。
-- 问题报告写 `reports/YYYY-MM-DD-NN-theme.md`，事实-only。
-- 安装与更新指南写 `template/README.md`。
-- 任务过程（memtrace 任务、WAL）只留 `.memtrace/` 本地，不进 git。
+- 新项目由 `agent-joshu init` 在当前空仓库注入；目标必须已有 `.omp/`、`.claude/` 或 `.codex/`，且除可选 `.git/` 外没有其他内容。
+- 第一版只有 `init`；`upgrade` 尚未实现。不要在已有项目上手工合并，也不要重跑旧 bootstrap。
+- `.memtrace/` 与 `.memtrace-archive/` 是本地任务过程，不进 git；ADR 正文是否进 git 由项目策略决定。
